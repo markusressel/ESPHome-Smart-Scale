@@ -1,6 +1,16 @@
 name: Build
 
-on: [push]
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+  # every week: shows when a new ESPHome breaks the configuration
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -12,14 +22,16 @@ jobs:
         python-version: [ "3.11" ]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: ESPHome Builder
-        uses: esphome/build-action@v8.2.0
+        uses: esphome/build-action@1ea591a88df2ba3f54cdb205620eefea29400d2e # v8.2.0
         with:
           yaml-file: esphome_hx711_smart_scale.yaml
