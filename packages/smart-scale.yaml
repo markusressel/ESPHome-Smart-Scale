@@ -1,0 +1,173 @@
+# The smart scale: an HX711 with load cells. The including configuration adds the board, Wi-Fi, API etc., see
+# esphome_hx711_smart_scale.yaml, and can override these values with its own `substitutions:`.
+substitutions:
+  # Raw values of the HX711 without a load, and with a known weight in kg, see "Initial Calibration" in the README
+  raw_value_empty: "-481989"
+  raw_value_known_weight: "1339163"
+  known_weight: "88.3"
+  # Pins of the HX711
+  dout_pin: D0
+  clk_pin: D1
+
+globals:
+  - id: initial_zero
+    type: float
+    restore_value: yes
+    initial_value: '${raw_value_empty}'
+    
+  - id: auto_tare_enabled
+    type: bool
+    restore_value: yes
+    initial_value: 'true'
+
+  - id: auto_tare_difference
+    type: float
+    restore_value: yes
+    initial_value: '0'
+
+button:
+
+  ## Button used to initiate a manual tare
+  - platform: template
+    id: smart_scale_manual_tare_action_switch
+    name: "Smart Scale Manual Tare Action"
+    icon: mdi:scale-balance
+    on_press:
+      - lambda: |-
+          id(auto_tare_difference) = id(initial_zero) - id(smart_scale_hx711_value_raw).state;
+      - sensor.template.publish:
+          id: smart_scale_hx711_value_raw_diagnostic
+          state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
+
+switch:
+  ## Switch to enable/disable the auto tare feature
+  - platform: template
+    id: smart_scale_continuous_tare_enabled
+    name: "Smart Scale Continuous Tare Enabled"
+    entity_category: "config"
+    lambda: |-
+      return id(auto_tare_enabled);
+    turn_on_action:
+      - lambda: |-
+          id(auto_tare_enabled) = true;
+    turn_off_action:
+      - lambda: |-
+          id(auto_tare_enabled) = false;
+
+## Sensor Configuration ##
+sensor:
+  # template sensors from global variables
+  - platform: template
+    id: smart_scale_initial_zero
+    name: "Smart Scale Initial Zero"
+    lambda: |-
+      return id(initial_zero);
+    update_interval: 1s
+    
+  - platform: template
+    id: smart_scale_auto_tare_difference
+    name: "Smart Scale Auto Tare Zero Calibration Offset"
+    lambda: |-
+      return id(auto_tare_difference);
+    update_interval: 1s
+
+  - platform: template
+    id: smart_scale_auto_tare_deviance
+    entity_category: "diagnostic"
+    name: "Smart Scale Calibration Deviance"
+    lambda: |-
+      return (int((id(smart_scale_hx711_value_raw).state - (id(initial_zero) - id(auto_tare_difference)) ) / 100)) * 100;
+    update_interval: 1s
+    
+  # sensors imported from home assistant
+  - platform: homeassistant
+    id: homeassistant_initial_zero
+    entity_id: input_number.smart_scale_initial_zero
+    on_value:
+      then:
+        - lambda: |-
+            id(initial_zero) = x;
+  
+  # RAW Scale input
+  - platform: hx711
+    id: smart_scale_hx711_value_raw
+    internal: True
+    dout_pin: ${dout_pin}
+    clk_pin: ${clk_pin}
+    gain: 128
+    update_interval: 0.2s
+    filters:
+      - quantile:
+          window_size: 10
+          send_every: 1
+          send_first_at: 1
+          quantile: .9
+    on_value:
+      then:
+        - sensor.template.publish:
+            id: smart_scale_hx711_value
+            state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
+        - if:
+            condition:
+              - lambda: |-
+                  auto n = id(smart_scale_hx711_value_raw_diagnostic).state;
+                  auto n_str = to_string(n);
+                  return str_equals_case_insensitive(n_str, "NaN");
+            then:
+              - sensor.template.publish:
+                  id: smart_scale_hx711_value_raw_diagnostic
+                  state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
+        - if:
+            condition:
+              and:
+                - lambda: 'return id(auto_tare_enabled);'
+                # current smart scale value is below approx. 10KG (raw value -275743) aka nobody is standing on the scale
+                - lambda: 'return id(smart_scale_hx711_value).state < 10.0;'
+                # only update if the current deviance is not 0
+                - lambda: 'return id(smart_scale_auto_tare_deviance).state != 0.0;'
+            then:
+              - if:
+                  condition:
+                    # current raw scale value is below expected zero value
+                    - lambda: 'return id(smart_scale_hx711_value_raw).state < (id(initial_zero) - id(auto_tare_difference));'
+                  then:
+                    # INcrease Auto-Tare offset to slowly align real zero value with expected zero value
+                    - lambda: |-
+                        id(auto_tare_difference) += 10;
+                  else:
+                    # DEcrease Auto-Tare offset to slowly align real zero value with expected zero value
+                    - lambda: |-
+                        id(auto_tare_difference) -= 10;
+
+  - platform: template
+    id: smart_scale_hx711_value_raw_diagnostic
+    name: "Smart Scale HX711 Raw Value"
+    entity_category: "diagnostic"
+
+  # Mapped value to KG
+  - platform: template
+    id: smart_scale_hx711_value
+    name: "Smart Scale HX711 Value"
+    internal: False
+    filters:
+      # apply auto_tare difference
+      - lambda: 'return x + id(auto_tare_difference);'
+      # apply rough calibration
+      - calibrate_linear:
+          # retrieve these values by evaluating the raw values with loads of known mass.
+          # note that a bigger difference between measurements usually results in higher resolution,
+          # so measure 0 Kg and the highest known mass you have (like f.ex. your own weight, measured by a normal scale with good accuracy)
+          - ${raw_value_empty} -> 0
+          - ${raw_value_known_weight} -> ${known_weight}
+      # map values below 0.1 to 0 (to decrease value changes due to random fluctuation)
+      - lambda: |-
+          if (x <= 0.1) {
+            return 0.0;
+          } else {
+            return x;
+          }
+          
+    unit_of_measurement: kg
+    accuracy_decimals: 2
+    # the sensor will automatically update through the 'sensor.template.publish' call
+    update_interval: never

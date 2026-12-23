@@ -26,7 +26,17 @@
 
 * Create a new ESPHome configuration YAML file
 * Copy the contents of [esphome_hx711_smart_scale.yaml](esphome_hx711_smart_scale.yaml) into it
-* Customize the basic device configuration (Board, WiFi, etc.) to your liking
+* The scale itself is a [package](https://esphome.io/components/packages/). Let ESPHome download it from GitHub, instead of
+  using the file in this repository:
+
+  ```yaml
+  packages:
+    smart_scale: github://markusressel/ESPHome-Smart-Scale/packages/smart-scale.yaml@master
+  ```
+
+  Use a commit instead of `master` if the scale should only change when you want it to.
+* Customize the basic device configuration (Board, WiFi, etc.) to your liking. The pins of the HX711 are the substitutions
+  `dout_pin` (default: `D0`) and `clk_pin` (default: `D1`).
 * Flash it onto your ESP based board
 
 ## Wiring
@@ -122,29 +132,10 @@ This means a raw sensor value of `1339163` correlates with a 88.3 Kg load on the
 Lastly we need to set those measurements in the YAML configuration:
 
 ```yaml
-...
-
-globals:
-  - id: initial_zero
-    type: float
-    restore_value: yes
-    # NOTE: make sure to align this value to the one used in "calibrate_linear" below!
-    initial_value: '-481989'
-
-...
-```
-
-```yaml
-...
-  - platform: template
-    name: "Smart Scale HX711 Value"
-    ...
-    filters:
-      ...
-      - calibrate_linear:
-          - -481989 -> 0
-          - 1339163 -> 88.3
-      ...
+substitutions:
+  raw_value_empty: "-481989"
+  raw_value_known_weight: "1339163"
+  known_weight: "88.3"
 ```
 
 After that, upload the firmware again and you should be good to go!
