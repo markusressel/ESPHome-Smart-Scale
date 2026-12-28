@@ -120,66 +120,35 @@ cards:
         type: custom:multiple-entity-row
 ```
 
-## Initial Calibration
+## Calibration
 
-The HX711 only delivers a raw number without a unit. To convert it to kg, the scale needs two measurements: one while it is
-empty, and one with a weight you know. Everything in between is calculated from these two points.
+Every scale has to be calibrated once. Bought scales are calibrated in the factory, but that calibration is stored in the
+original electronics, which the HX711 and the ESP board replace. Afterwards the scale keeps its calibration, even without
+power.
 
-You need a known weight, the heavier the better: a small error matters less when the two measurements are far apart. The
-easiest one is yourself, weighed on another scale right before. A 20 liter water container works as well, but weigh it too
-instead of relying on its volume.
+You need a known weight, the heavier the better. The easiest one is yourself, weighed on another scale right before.
 
-### 1. Read the raw value of the empty scale
+1. Place the scale on a hard, level floor, with nothing on it.
+2. In Home Assistant, set "Smart Scale Calibration Weight" to the known weight in kg.
+3. Press "Smart Scale Start Calibration" and leave the scale empty. "Smart Scale Calibration Status" shows what to do next.
+4. After about 15 seconds it shows "Step 2 of 2": put the weight on the scale, or step on it and stand still.
+5. When it shows "Done", the scale is calibrated. "Smart Scale HX711 Value" now shows the known weight.
 
-1. Place the scale on a hard, level floor, with nothing on it, and wait about 5 seconds.
-2. Press the button "Smart Scale Update Raw Value" in Home Assistant.
-3. Write down the value of the sensor "Smart Scale HX711 Raw Value". It can be negative.
+If it shows "Cancelled", the raw values were not changed. If no weight was detected although it was on the scale, check the
+[wiring](#wiring).
 
-The sensor only changes when you press the button. The value fluctuates a bit each time, which is fine.
+### Change the calibration by hand
 
-### 2. Read the raw value with the known weight
+The calibration consists of three values. You can change them in Home Assistant at any time, without flashing again:
 
-1. Put the known weight on the scale, or step on it and stand still, and wait about 5 seconds.
-2. Press "Smart Scale Update Raw Value" again while the weight is still on the scale. Use your phone, or ask someone else.
-3. Write down the new value of "Smart Scale HX711 Raw Value".
+| Entity                                          | Value                                  | Example   |
+|-------------------------------------------------|----------------------------------------|-----------|
+| "Smart Scale Calibration Weight"                | the known weight in kg                 | `88.3`    |
+| "Smart Scale Calibration Raw Value Empty"       | raw value of the empty scale           | `-481989` |
+| "Smart Scale Calibration Raw Value With Weight" | raw value with the known weight         | `1339163` |
 
-It has to be clearly different from the first one. If it isn't, check the [wiring](#wiring).
-
-### 3. Set the values in the YAML configuration
-
-| Substitution             | Value                                    | Example   |
-|--------------------------|------------------------------------------|-----------|
-| `raw_value_empty`        | raw value of the empty scale (step 1)    | `-481989` |
-| `raw_value_known_weight` | raw value with the known weight (step 2) | `1339163` |
-| `known_weight`           | the known weight in kg                   | `88.3`    |
-
-```yaml
-substitutions:
-  raw_value_empty: "-481989"
-  raw_value_known_weight: "1339163"
-  known_weight: "88.3"
-```
-
-Then flash the firmware again.
-
-### 4. Tare and check
-
-1. With nothing on the scale, press "Smart Scale Manual Tare Action". Don't skip this: the scale remembers its old tare
-   offset, even after flashing.
-2. "Smart Scale HX711 Value" now shows 0 kg.
-3. Put the known weight on the scale again. It should show the weight you entered. If it doesn't, repeat the calibration.
-
-### Without Home Assistant
-
-The raw values are also in the logs of ESPHome, which you can read over USB or Wi-Fi. Set the log level to `DEBUG` first,
-the example configuration only logs errors:
-
-```yaml
-logger:
-  level: DEBUG
-```
-
-Look for lines with `Got value`. Set the level back after the calibration, since the scale logs several values per second.
+If you calibrated with the wrong weight, just correct "Smart Scale Calibration Weight". Write the three values down before
+you erase the flash or replace the board, then you can enter them again instead of repeating the calibration.
 
 ## Auto Tare
 

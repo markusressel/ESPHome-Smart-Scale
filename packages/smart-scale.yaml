@@ -1,20 +1,37 @@
 # The smart scale: an HX711 with load cells. The including configuration adds the board, Wi-Fi, API etc., see
 # esphome_hx711_smart_scale.yaml, and can override these values with its own `substitutions:`.
 substitutions:
-  # Raw values of the HX711 without a load, and with a known weight in kg, see "Initial Calibration" in the README
-  raw_value_empty: "-481989"
-  raw_value_known_weight: "1339163"
-  known_weight: "88.3"
   # Pins of the HX711
   dout_pin: D0
   clk_pin: D1
 
 globals:
+  # Calibration: raw value of the empty scale, raw value with a known weight, and that weight in kg. Set with the numbers
+  # below or by the calibration.
   - id: initial_zero
     type: float
     restore_value: yes
-    initial_value: '${raw_value_empty}'
-    
+    # flash, since the calibration has to survive a power loss, also on the ESP8266
+    storage: flash
+    initial_value: '-481989'
+
+  - id: raw_value_known_weight
+    type: float
+    restore_value: yes
+    storage: flash
+    initial_value: '1339163'
+
+  - id: known_weight
+    type: float
+    restore_value: yes
+    storage: flash
+    initial_value: '88.3'
+
+  # 0: not running, 1: measuring the empty scale, 2: measuring the known weight
+  - id: calibration_step
+    type: int
+    initial_value: '0'
+
   - id: auto_tare_enabled
     type: bool
     restore_value: yes
@@ -39,16 +56,76 @@ button:
           id: smart_scale_hx711_value_raw_diagnostic
           state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
 
-  ## Button used to read the raw value for the calibration, without a tare
+  ## Starts the calibration, see "Calibration" in the README. The steps run in the on_value of smart_scale_hx711_value_raw.
   - platform: template
-    id: smart_scale_update_raw_value
-    name: "Smart Scale Update Raw Value"
-    icon: mdi:refresh
-    entity_category: "diagnostic"
+    id: smart_scale_start_calibration
+    name: "Smart Scale Start Calibration"
+    icon: mdi:scale
+    entity_category: "config"
     on_press:
-      - sensor.template.publish:
-          id: smart_scale_hx711_value_raw_diagnostic
-          state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
+      - globals.set:
+          id: calibration_step
+          value: '1'
+      - text_sensor.template.publish:
+          id: smart_scale_calibration_status
+          state: "Step 1 of 2: leave the scale empty"
+
+number:
+  ## The calibration, set by "Smart Scale Start Calibration" or by hand
+  - platform: template
+    id: smart_scale_calibration_weight
+    name: "Smart Scale Calibration Weight"
+    icon: mdi:weight-kilogram
+    entity_category: "config"
+    unit_of_measurement: kg
+    mode: box
+    min_value: 5
+    max_value: 200
+    step: 0.1
+    lambda: 'return id(known_weight);'
+    set_action:
+      - lambda: |-
+          id(known_weight) = x;
+      - component.update: smart_scale_calibration_weight
+
+  - platform: template
+    id: smart_scale_calibration_raw_empty
+    name: "Smart Scale Calibration Raw Value Empty"
+    icon: mdi:scale
+    entity_category: "config"
+    mode: box
+    min_value: -8388608
+    max_value: 8388607
+    step: 1
+    lambda: 'return id(initial_zero);'
+    set_action:
+      - lambda: |-
+          id(initial_zero) = x;
+          id(auto_tare_difference) = 0;
+      - component.update: smart_scale_calibration_raw_empty
+
+  - platform: template
+    id: smart_scale_calibration_raw_weight
+    name: "Smart Scale Calibration Raw Value With Weight"
+    icon: mdi:scale
+    entity_category: "config"
+    mode: box
+    min_value: -8388608
+    max_value: 8388607
+    step: 1
+    lambda: 'return id(raw_value_known_weight);'
+    set_action:
+      - lambda: |-
+          id(raw_value_known_weight) = x;
+      - component.update: smart_scale_calibration_raw_weight
+
+text_sensor:
+  - platform: template
+    id: smart_scale_calibration_status
+    name: "Smart Scale Calibration Status"
+    icon: mdi:scale
+    entity_category: "diagnostic"
+    update_interval: never
 
 switch:
   ## Switch to enable/disable the auto tare feature
@@ -90,15 +167,6 @@ sensor:
       return (int((id(smart_scale_hx711_value_raw).state - (id(initial_zero) - id(auto_tare_difference)) ) / 100)) * 100;
     update_interval: 1s
     
-  # sensors imported from home assistant
-  - platform: homeassistant
-    id: homeassistant_initial_zero
-    entity_id: input_number.smart_scale_initial_zero
-    on_value:
-      then:
-        - lambda: |-
-            id(initial_zero) = x;
-  
   # RAW Scale input
   - platform: hx711
     id: smart_scale_hx711_value_raw
@@ -115,6 +183,85 @@ sensor:
           quantile: .9
     on_value:
       then:
+        # Calibration: waits for a stable value of the empty scale, then for one with the known weight
+        - lambda: |-
+            constexpr uint32_t EMPTY_DELAY_MS = 10000;  // time to step off the scale
+            constexpr uint32_t TIMEOUT_MS = 120000;
+            constexpr int STABLE_SAMPLES = 15;          // 3 seconds
+            constexpr float MIN_TOLERANCE = 2000;       // raw value, about 0.1 to 0.2 kg
+            constexpr float MIN_RAW_PER_KG = 2000;      // less means that the weight is not (completely) on the scale
+
+            static int last_step = 0;
+            static uint32_t step_start = 0;
+            static float empty = 0;
+            static float reference = 0;
+            static double sum = 0;
+            static int count = 0;
+
+            int &step = id(calibration_step);
+            auto *status = id(smart_scale_calibration_status);
+            if (step == 0) {
+              last_step = 0;
+              if (!status->has_state()) {
+                status->publish_state("Ready");
+                id(smart_scale_calibration_weight).update();
+                id(smart_scale_calibration_raw_empty).update();
+                id(smart_scale_calibration_raw_weight).update();
+              }
+              return;
+            }
+
+            const uint32_t now = millis();
+            if (step != last_step) {
+              last_step = step;
+              step_start = now;
+              count = 0;
+            }
+            if (now - step_start > TIMEOUT_MS) {
+              status->publish_state(step == 1 ? "Cancelled: the value of the empty scale is not stable"
+                                              : "Cancelled: no stable weight detected");
+              step = 0;
+              return;
+            }
+            if (step == 1 && now - step_start < EMPTY_DELAY_MS) {
+              return;
+            }
+
+            const float weight = id(known_weight);
+            float tolerance = MIN_TOLERANCE;
+            if (step == 2) {
+              const float load = fabsf(x - empty);
+              if (load < MIN_RAW_PER_KG * weight) {
+                count = 0;
+                return;
+              }
+              tolerance = std::max(MIN_TOLERANCE, load * 0.005f);
+            }
+            if (count == 0 || fabsf(x - reference) > tolerance) {
+              reference = x;
+              sum = 0;
+              count = 0;
+            }
+            sum += x;
+            if (++count < STABLE_SAMPLES) {
+              return;
+            }
+            const float raw = sum / count;
+
+            if (step == 1) {
+              empty = raw;
+              step = 2;
+              status->publish_state("Step 2 of 2: put the weight on the scale and keep it still");
+              return;
+            }
+
+            id(initial_zero) = empty;
+            id(raw_value_known_weight) = raw;
+            id(auto_tare_difference) = 0;
+            id(smart_scale_calibration_raw_empty).update();
+            id(smart_scale_calibration_raw_weight).update();
+            step = 0;
+            status->publish_state("Done");
         - sensor.template.publish:
             id: smart_scale_hx711_value
             state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
@@ -132,6 +279,7 @@ sensor:
             condition:
               and:
                 - lambda: 'return id(auto_tare_enabled);'
+                - lambda: 'return id(calibration_step) == 0;'
                 # current smart scale value is below approx. 10KG (raw value -275743) aka nobody is standing on the scale
                 - lambda: 'return id(smart_scale_hx711_value).state < 10.0;'
                 # only update if the current deviance is not 0
@@ -161,15 +309,13 @@ sensor:
     name: "Smart Scale HX711 Value"
     internal: False
     filters:
-      # apply auto_tare difference
-      - lambda: 'return x + id(auto_tare_difference);'
-      # apply rough calibration
-      - calibrate_linear:
-          # retrieve these values by evaluating the raw values with loads of known mass.
-          # note that a bigger difference between measurements usually results in higher resolution,
-          # so measure 0 Kg and the highest known mass you have (like f.ex. your own weight, measured by a normal scale with good accuracy)
-          - ${raw_value_empty} -> 0
-          - ${raw_value_known_weight} -> ${known_weight}
+      # apply the auto_tare difference and the calibration
+      - lambda: |-
+          const float raw_range = id(raw_value_known_weight) - id(initial_zero);
+          if (raw_range == 0) {
+            return NAN;
+          }
+          return (x + id(auto_tare_difference) - id(initial_zero)) / raw_range * id(known_weight);
       # map values below 0.1 to 0 (to decrease value changes due to random fluctuation)
       - lambda: |-
           if (x <= 0.1) {

@@ -8,12 +8,6 @@ esp32:
   framework:
     type: esp-idf
 
-# Your calibration, see "Initial Calibration" in the README
-substitutions:
-  raw_value_empty: "-481989"
-  raw_value_known_weight: "1339163"
-  known_weight: "88.3"
-
 packages:
   # In your own configuration, without a copy of this repository:
   # smart_scale: github://markusressel/ESPHome-Smart-Scale/packages/smart-scale.yaml@master
