@@ -13,7 +13,7 @@
 * [x] Realtime transmission to Home Assistant
 * [x] On-device mapping of raw sensor values to Kg scale (or whatever unit you want to use instead)
 * [x] Automatically accounts for sensor shifts due to temperature changes
-* [x] Instant tare with a click of a button
+* [x] Instant tare with a click of a button, or by tapping on the scale
 
 ## Bill of materials
 
@@ -186,6 +186,24 @@ change the "Smart Scale Calibration Raw Value Empty" yourself.
 If the Auto Tare is too slow or you want to force a manual tare at any point you can use the "Smart Scale Manual Tare Action"
 button. This will immediately set the offset to make the current weight be the 0 Kg value, so make sure that there is
 nothing on the scale when you press it. If you did this by accident, simply press it again when the scale is empty.
+
+## Tap Tare
+
+Just like with a lot of "normal" scales, you can also tare by shortly tapping on the scale with your foot. To detect this,
+the scale looks for a short load of at least 3 Kg (for less than 1.5 seconds), and then waits until the
+scale is calm again for a couple of seconds before it does the tare.
+
+Since stepping on the scale to measure yourself takes longer than that, it is not detected as a tap. The same goes for moving
+around while you are standing on it, since taps are only detected while there is less than 10 Kg on the scale.
+
+If you don't want this, you can turn it off using the "Smart Scale Tap Tare Enabled" switch.
+
+## When was the last tare?
+
+The "Smart Scale Last Tare" sensor shows when the last tare was done, no matter if it was done by Auto Tare, by tapping on
+the scale, by pressing the button or by the calibration. Since Auto Tare does a lot of tiny adjustments, it only counts
+after it has shifted the scale by 0.1 Kg. The time is provided by Home Assistant, so a tare that is done without a
+connection to it since the last restart will not show up here.
 
 
 # License
