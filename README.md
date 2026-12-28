@@ -41,10 +41,33 @@
 
 ## Wiring
 
-Connect the load cells to the HX711, and the ESP board to the HX711 as shown:
+Connect the load cells to the HX711, and the HX711 to the ESP board as shown:
 
-![Wiring diagram for a 4x50kg load cell configuration](https://circuitjournal.com/img/articles/10_50kg_load_cell/HX711_4x50kg_load_cell_diagram.jpg?v=10)
-Credit: https://circuitjournal.com/img/articles/10_50kg_load_cell/HX711_4x50kg_load_cell_diagram.jpg
+![Wiring diagram: four 50 kg load cells, HX711 and NodeMCU v2](images/wiring-diagram.svg)
+
+The white and black wires join the four load cells into a ring. The red wires go to the HX711:
+
+| Load cell        | HX711 |
+|------------------|-------|
+| 1 (top left)     | `E+`  |
+| 2 (top right)    | `A-`  |
+| 3 (bottom left)  | `A+`  |
+| 4 (bottom right) | `E-`  |
+
+`B+` and `B-` stay unconnected.
+
+| HX711 | NodeMCU v2     | Substitution |
+|-------|----------------|--------------|
+| `GND` | `GND`          |              |
+| `DT`  | `D0` (GPIO16)  | `dout_pin`   |
+| `SCK` | `D1` (GPIO5)   | `clk_pin`    |
+| `VCC` | `3V3`          |              |
+
+* Power the HX711 with 3.3 V, not 5 V: its `DT` output uses the same voltage as `VCC`, and the pins of the ESP are made
+  for 3.3 V.
+* The wire colors and the order of the pins can differ between manufacturers. The red wire in the diagram is the center tap
+  of the load cell: the resistance between the other two wires is about twice as high as from the center tap to either of
+  them.
 
 ## Connect to Home Assistant
 
