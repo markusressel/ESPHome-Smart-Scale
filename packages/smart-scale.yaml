@@ -39,6 +39,17 @@ button:
           id: smart_scale_hx711_value_raw_diagnostic
           state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
 
+  ## Button used to read the raw value for the calibration, without a tare
+  - platform: template
+    id: smart_scale_update_raw_value
+    name: "Smart Scale Update Raw Value"
+    icon: mdi:refresh
+    entity_category: "diagnostic"
+    on_press:
+      - sensor.template.publish:
+          id: smart_scale_hx711_value_raw_diagnostic
+          state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
+
 switch:
   ## Switch to enable/disable the auto tare feature
   - platform: template

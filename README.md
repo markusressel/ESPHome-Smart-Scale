@@ -122,45 +122,36 @@ cards:
 
 ## Initial Calibration
 
-### Preparations
+The HX711 only delivers a raw number without a unit. To convert it to kg, the scale needs two measurements: one while it is
+empty, and one with a weight you know. Everything in between is calculated from these two points.
 
-To do the initial calibration we need to be able to read the raw sensor values of the
-HX711 sensor in real time. We can do this a couple of ways, f.ex. by
+You need a known weight, the heavier the better: a small error matters less when the two measurements are far apart. The
+easiest one is yourself, weighed on another scale right before. A 20 liter water container works as well, but weigh it too
+instead of relying on its volume.
 
-* Using the diagnostic sensor "HX711 RAW Value" exposed to Home Assistant
-  * This sensor is only updated once right after the ESP has booted
-  * To update the value simply press the "Manual Tare" Button
-* plugging the ESP in via USB and using a serial monitor
-* reading the ESPHome logs
+### 1. Read the raw value of the empty scale
 
-### 0 Kg baseline
+1. Place the scale on a hard, level floor, with nothing on it, and wait about 5 seconds.
+2. Press the button "Smart Scale Update Raw Value" in Home Assistant.
+3. Write down the value of the sensor "Smart Scale HX711 Raw Value". It can be negative.
 
-We can then take the baseline measurement by simply letting the scale sit for a couple of seconds and writing
-down the raw sensor value at this time. Don't worry about the value fluctuating a bit, the measurement doesn't
-need to be super accurate since it will be automatically adjusted later-on.
+The sensor only changes when you press the button. The value fluctuates a bit each time, which is fine.
 
-In my case the value is `-481989` (a negative number). This means a raw sensor value of `-481989` correlates
-with a 0 Kg load on the scale: `-481989 -> 0`
+### 2. Read the raw value with the known weight
 
-### Known Mass measurement
+1. Put the known weight on the scale, or step on it and stand still, and wait about 5 seconds.
+2. Press "Smart Scale Update Raw Value" again while the weight is still on the scale. Use your phone, or ask someone else.
+3. Write down the new value of "Smart Scale HX711 Raw Value".
 
-To be able to extrapolate the whole curve we need to measure a second point on it. To do this the first 
-thing we need is a weight with a known mass. Again there are multiple options to choose from:
+It has to be clearly different from the first one. If it isn't, check the [wiring](#wiring).
 
-* your own body weight as measured with a "normal" scale
-* a water tank filled to 10 or 20 liters
+### 3. Set the values in the YAML configuration
 
-It should be noted though, that the measurement error does increase the closer the two measurements are to each other.
-So my personal recommendation would be to just measure yourself on a standard scale and use yourself as a "known mass".
-
-In my case the raw sensor value for a known mass of 88.3 Kg (my body weight) is `1339163` (not negative anymore).
-This means a raw sensor value of `1339163` correlates with a 88.3 Kg load on the scale:
-
-`1339163 -> 88.3`
-
-### Applying this to the YAML config
-
-Lastly we need to set those measurements in the YAML configuration:
+| Substitution             | Value                                    | Example   |
+|--------------------------|------------------------------------------|-----------|
+| `raw_value_empty`        | raw value of the empty scale (step 1)    | `-481989` |
+| `raw_value_known_weight` | raw value with the known weight (step 2) | `1339163` |
+| `known_weight`           | the known weight in kg                   | `88.3`    |
 
 ```yaml
 substitutions:
@@ -169,22 +160,39 @@ substitutions:
   known_weight: "88.3"
 ```
 
-After that, upload the firmware again and you should be good to go!
+Then flash the firmware again.
+
+### 4. Tare and check
+
+1. With nothing on the scale, press "Smart Scale Manual Tare Action". Don't skip this: the scale remembers its old tare
+   offset, even after flashing.
+2. "Smart Scale HX711 Value" now shows 0 kg.
+3. Put the known weight on the scale again. It should show the weight you entered. If it doesn't, repeat the calibration.
+
+### Without Home Assistant
+
+The raw values are also in the logs of ESPHome, which you can read over USB or Wi-Fi. Set the log level to `DEBUG` first,
+the example configuration only logs errors:
+
+```yaml
+logger:
+  level: DEBUG
+```
+
+Look for lines with `Got value`. Set the level back after the calibration, since the scale logs several values per second.
 
 ## Auto Tare
 
-Since the raw values will drift slightly due to room temperature etc., over time the scale might 
-shift up or down a bit. To combat this you can use the "Auto Tare" feature, which will automatically
-shift the whole curve to keep it at 0 Kg. For this to work the approximate 0 Kg value needs to be set
-in the YAML config, and the adjustment is only done while no weight is applied to the scale (0 ± 10 Kg).
+The raw values drift slightly over time, f.ex. with the room temperature. "Smart Scale Continuous Tare Enabled" (on by
+default) corrects this by slowly shifting the zero point, as long as the scale shows less than 10 kg.
 
-This process is intentionally very slow, so don't expect it to adjust within a minute. In practice
-no big differences should occur though, if the scale is powered at all times.
+This is intentionally slow: with the example values above about 0.15 kg per minute. Don't leave things lighter than 10 kg
+on the scale, since they are slowly tared away as well.
 
 ## Manual Tare
 
-If the Auto Tare is too slow or you want to force a manual tare at any point you can use the "Manual Tare"
-toggle. This will immediately adjust the weight curve to make the current weight be the 0 Kg value.
+If the Auto Tare is too slow, press "Smart Scale Manual Tare Action" to make the current load the new 0 kg. Only do this
+while the scale is empty. If you pressed it with a load by accident, press it again with nothing on the scale.
 
 
 # License
