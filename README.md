@@ -152,16 +152,40 @@ you erase the flash or replace the board, then you can enter them again instead 
 
 ## Auto Tare
 
-The raw values drift slightly over time, f.ex. with the room temperature. "Smart Scale Continuous Tare Enabled" (on by
-default) corrects this by slowly shifting the zero point, as long as the scale shows less than 10 kg.
+Since the raw values will drift slightly due to room temperature etc., over time the scale might
+shift up or down a bit. To combat this you can use the "Auto Tare" feature, which will automatically
+shift the whole curve to keep it at 0 Kg. The adjustment is only done while there is less than 10 Kg on the scale.
+It is enabled by default and can be turned off using the "Smart Scale Continuous Tare Enabled" switch.
 
-This is intentionally slow: with the example values above about 0.15 kg per minute. Don't leave things lighter than 10 kg
-on the scale, since they are slowly tared away as well.
+This process is intentionally very slow (about 0.15 Kg per minute in my case), so don't expect it to adjust
+within a minute. In practice no big differences should occur though, if the scale is powered at all times.
+
+Note that this also means that anything lighter than 10 Kg will slowly be tared away if you leave it on the scale.
+
+### How does this relate to the calibration?
+
+Auto Tare does **not** change your calibration. Instead, it uses a separate **offset**, which is added to the raw value
+before it is converted to Kg. This way the values you calibrated always stay the way they are, and you can
+see how far the scale has drifted since then.
+
+If you want to watch this live, have a look at these sensors:
+
+* **Smart Scale Auto Tare Zero Calibration Offset**: The current offset. This is a raw value, so to get an idea of what it
+  means in Kg you have to compare it to your calibration. In my case a value of about `20600` is equal to 1 Kg.
+* **Smart Scale Calibration Deviance**: The difference between the current raw value and the raw value that is currently
+  used as 0 Kg. While the scale is empty, this is what Auto Tare still has to correct.
+
+Since only the 0 Kg point is shifted, Auto Tare can not fix a wrong calibration. If the scale shows 0 Kg when it is empty,
+but your weight is off, you need to do the [calibration](#calibration) again.
+
+Auto Tare is paused while the calibration is running. The offset is reset to 0 when the calibration is done, or when you
+change the "Smart Scale Calibration Raw Value Empty" yourself.
 
 ## Manual Tare
 
-If the Auto Tare is too slow, press "Smart Scale Manual Tare Action" to make the current load the new 0 kg. Only do this
-while the scale is empty. If you pressed it with a load by accident, press it again with nothing on the scale.
+If the Auto Tare is too slow or you want to force a manual tare at any point you can use the "Smart Scale Manual Tare Action"
+button. This will immediately set the offset to make the current weight be the 0 Kg value, so make sure that there is
+nothing on the scale when you press it. If you did this by accident, simply press it again when the scale is empty.
 
 
 # License
