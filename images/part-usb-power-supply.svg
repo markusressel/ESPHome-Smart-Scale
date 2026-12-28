@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="300" height="300" font-family="'DejaVu Sans', Verdana, Arial, sans-serif" role="img" aria-label="USB-C power supply">
+<rect x="0" y="0" width="100%" height="100%" rx="14" fill="#fff"/>
+<path d="M62 30v24M98 30v24" stroke="#9aa4ae" stroke-width="9" stroke-linecap="round"/>
+<rect x="36" y="50" width="88" height="84" rx="14" fill="#2b3138" stroke="#0d0f12" stroke-width="3"/>
+<text x="80" y="98" font-size="20" font-weight="700" text-anchor="middle" fill="#fff">5 V</text>
+<path d="M80 134v16a20 20 0 0 0 20 20h30a22 22 0 0 0 22 -22V104" fill="none" stroke="#2b3138" stroke-width="7"/>
+<rect x="138" y="72" width="28" height="36" rx="5" fill="#2b3138" stroke="#0d0f12" stroke-width="2"/>
+<rect x="143" y="52" width="18" height="20" rx="4" fill="#c3cbd3" stroke="#66717d" stroke-width="2"/>
+</svg>

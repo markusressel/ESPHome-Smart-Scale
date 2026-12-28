@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -125 200 200" width="300" height="300" font-family="'DejaVu Sans', Verdana, Arial, sans-serif" role="img" aria-label="Half-bridge load cell with a red, a black and a white wire">
+<rect x="-100" y="-125" width="100%" height="100%" rx="14" fill="#fff"/>
+  <rect x="-62" y="-62" width="124" height="124" rx="34" fill="#aeb8c2" stroke="#66717d" stroke-width="3"/>
+  <rect x="-42" y="-42" width="84" height="84" rx="20" fill="#fff" stroke="#66717d" stroke-width="2"/>
+  <rect x="-33" y="-46" width="66" height="79" rx="12" fill="#c6ced6"/>
+  <path d="M-33 -41V21a12 12 0 0 0 12 12H21a12 12 0 0 0 12 -12V-41" fill="none" stroke="#66717d" stroke-width="2"/>
+<g fill="none" stroke-width="5">
+<path d="M-12 0V-40C-12 -90 -70 -70 -80 -112" stroke="#1b1f24"/>
+<path d="M0 0V-40C0 -90 10 -90 0 -115" stroke="#d62828"/>
+<path d="M12 0V-40C12 -90 70 -70 80 -112" stroke="#7d8894" stroke-width="8"/>
+<path d="M12 0V-40C12 -90 70 -70 80 -112" stroke="#fff" stroke-width="4"/>
+</g>
+<rect x="-40" y="-14" width="80" height="28" rx="8" fill="#8f9aa5" stroke="#66717d" stroke-width="2"/>
+<circle r="7" fill="#dfe4e8" stroke="#66717d" stroke-width="2"/>
+<circle cx="-29" r="5" fill="#dfe4e8" stroke="#66717d"/>
+<circle cx="29" r="5" fill="#dfe4e8" stroke="#66717d"/>
+</svg>

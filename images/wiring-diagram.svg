@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 820" font-family="'DejaVu Sans', Verdana, Arial, sans-serif" role="img" aria-labelledby="title desc">
-<title id="title">Wiring diagram: four load cells, HX711 and NodeMCU v2</title>
-<desc id="desc">The white and black wires join the four load cells into a ring. The red wires go to the HX711: cell 1 to E+, cell 2 to A-, cell 3 to A+, cell 4 to E-. HX711 to NodeMCU: GND to GND, DT to D0, SCK to D1, VCC to 3V3.</desc>
+<title id="title">Wiring diagram: four load cells, HX711 and XIAO ESP32-C6</title>
+<desc id="desc">The white and black wires join the four load cells into a ring. The red wires go to the HX711: cell 1 to E+, cell 2 to A-, cell 3 to A+, cell 4 to E-. HX711 to XIAO: GND to GND, DT to D0, SCK to D1, VCC to 3V3.</desc>
 <rect width="1440" height="820" rx="16" fill="#fff"/>
 <defs>
   <g id="cell">
@@ -12,7 +12,7 @@
 </defs>
   <text x="315" y="48" font-size="26" text-anchor="middle" fill="#1b1f24" font-weight="700">4 × 50 kg load cell</text>
   <text x="870" y="48" font-size="26" text-anchor="middle" fill="#1b1f24" font-weight="700">HX711</text>
-  <text x="1270" y="48" font-size="26" text-anchor="middle" fill="#1b1f24" font-weight="700">NodeMCU v2</text>
+  <text x="1210" y="48" font-size="26" text-anchor="middle" fill="#1b1f24" font-weight="700">XIAO ESP32-C6</text>
 <rect x="36" y="76" width="574" height="700" rx="26" fill="#eef4f8" stroke="#b9c9d4" stroke-width="2"/>
 <use href="#cell" x="130" y="220"/>
 <use href="#cell" x="500" y="220"/>
@@ -29,12 +29,12 @@
 <path d="M840 454h8M892 454h8" stroke="#cfd6dc" stroke-width="4"/>
 <path d="M840 467h8M892 467h8" stroke="#cfd6dc" stroke-width="4"/>
 <text transform="translate(877 425) rotate(-90)" font-size="17" text-anchor="middle" fill="#cfd6dc">HX711</text>
-<rect x="1180" y="100" width="180" height="630" rx="12" fill="#23282e" stroke="#0d0f12" stroke-width="3"/>
-<rect x="1245" y="84" width="50" height="38" rx="4" fill="#c3cbd3" stroke="#66717d" stroke-width="2"/>
-<rect x="1212" y="560" width="116" height="86" rx="4" fill="#c3cbd3" stroke="#8a949e" stroke-width="2"/>
-<text x="1270" y="609" font-size="19" text-anchor="middle" fill="#23282e">ESP8266</text>
-<path d="M1222 712V668H1246V700H1270V668H1294V700H1318V668" fill="none" stroke="#d9b44a" stroke-width="5"/>
-  <text x="1270" y="147" font-size="18" text-anchor="middle" fill="#cfd6dc" font-weight="400">USB</text>
+<rect x="1120" y="342" width="180" height="330" rx="22" fill="#23282e" stroke="#0d0f12" stroke-width="3"/>
+<rect x="1172" y="326" width="76" height="66" rx="8" fill="#c3cbd3" stroke="#66717d" stroke-width="2"/>
+  <text x="1210" y="366" font-size="17" text-anchor="middle" fill="#23282e" font-weight="400">USB-C</text>
+<rect x="1183" y="420" width="50" height="150" rx="4" fill="#e3e7eb" stroke="#8a949e" stroke-width="2"/>
+<text transform="translate(1214 495) rotate(-90)" font-size="17" text-anchor="middle" fill="#23282e">ESP32-C6</text>
+<rect x="1190" y="640" width="70" height="20" rx="3" fill="#cfc7a4" stroke="#8a949e" stroke-width="1.5"/>
 <g fill="none" stroke-linejoin="round" stroke-linecap="butt">
   <path d="M130 220H500" stroke="#7d8894" stroke-width="9"/>
   <path d="M130 220H500" stroke="#ffffff" stroke-width="5"/>
@@ -46,13 +46,10 @@
   <path d="M500 220H672V406H788" stroke="#d62828" stroke-width="6"/>
   <path d="M500 630H700V378H788" stroke="#d62828" stroke-width="6"/>
   <path d="M130 630V740H740V434H788" stroke="#d62828" stroke-width="6"/>
-  <path d="M952 364H1192" stroke="#1b1f24" stroke-width="6"/>
-  <path d="M952 400H1050V532H1192" stroke="#1d6fd1" stroke-width="6"/>
-  <path d="M952 436H1090V504H1192" stroke="#f2a900" stroke-width="6"/>
-  <path d="M952 472H1130V392H1192" stroke="#d62828" stroke-width="6"/>
-  <path d="M1040 436H1060" stroke="#fff" stroke-width="16"/><path d="M1038 436H1062" stroke="#f2a900" stroke-width="6"/>
-  <path d="M1040 472H1060" stroke="#fff" stroke-width="16"/><path d="M1038 472H1062" stroke="#d62828" stroke-width="6"/>
-  <path d="M1080 472H1100" stroke="#fff" stroke-width="16"/><path d="M1078 472H1102" stroke="#d62828" stroke-width="6"/>
+  <path d="M952 364H1040V270H1380V436H1288" stroke="#1b1f24" stroke-width="6"/>
+  <path d="M952 400H1132" stroke="#1d6fd1" stroke-width="6"/>
+  <path d="M952 436H1132" stroke="#f2a900" stroke-width="6"/>
+  <path d="M952 472H1040V720H1380V472H1288" stroke="#d62828" stroke-width="6"/>
 </g>
 <g fill="none"><path d="M700 416V396" stroke="#fff" stroke-width="16"/><path d="M700 420V392" stroke="#d62828" stroke-width="6"/></g>
 <rect x="109" y="199" width="42" height="42" rx="12" fill="#fbfbf6" stroke="#8a949e" stroke-width="2"/>
@@ -83,66 +80,34 @@
   <text x="941" y="442" font-size="17" text-anchor="end" fill="#fff" font-weight="700">SCK</text>
 <circle cx="952" cy="472" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
   <text x="941" y="478" font-size="17" text-anchor="end" fill="#fff" font-weight="700">VCC</text>
-<circle cx="1192" cy="140" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="140" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="146" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">3V3</text>
-  <text x="1334" y="146" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">VIN</text>
-<circle cx="1192" cy="168" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="168" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="174" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">GND</text>
-  <text x="1334" y="174" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">GND</text>
-<circle cx="1192" cy="196" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="196" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="202" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">TX</text>
-  <text x="1334" y="202" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">RST</text>
-<circle cx="1192" cy="224" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="224" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="230" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">RX</text>
-  <text x="1334" y="230" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">EN</text>
-<circle cx="1192" cy="252" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="252" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="258" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">D8</text>
-  <text x="1334" y="258" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">3V3</text>
-<circle cx="1192" cy="280" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="280" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="286" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">D7</text>
-  <text x="1334" y="286" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">GND</text>
-<circle cx="1192" cy="308" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="308" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="314" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">D6</text>
-  <text x="1334" y="314" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">CLK</text>
-<circle cx="1192" cy="336" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="336" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="342" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">D5</text>
-  <text x="1334" y="342" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">SD0</text>
-<circle cx="1192" cy="364" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="364" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="370" font-size="17" text-anchor="start" fill="#fff" font-weight="700">GND</text>
-  <text x="1334" y="370" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">CMD</text>
-<circle cx="1192" cy="392" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="392" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="398" font-size="17" text-anchor="start" fill="#fff" font-weight="700">3V3</text>
-  <text x="1334" y="398" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">SD1</text>
-<circle cx="1192" cy="420" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="420" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="426" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">D4</text>
-  <text x="1334" y="426" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">SD2</text>
-<circle cx="1192" cy="448" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="448" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="454" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">D3</text>
-  <text x="1334" y="454" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">SD3</text>
-<circle cx="1192" cy="476" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="476" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="482" font-size="17" text-anchor="start" fill="#8d98a3" font-weight="400">D2</text>
-  <text x="1334" y="482" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">RSV</text>
-<circle cx="1192" cy="504" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="504" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="510" font-size="17" text-anchor="start" fill="#fff" font-weight="700">D1</text>
-  <text x="1334" y="510" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">RSV</text>
-<circle cx="1192" cy="532" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
-<circle cx="1348" cy="532" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
-  <text x="1206" y="538" font-size="17" text-anchor="start" fill="#fff" font-weight="700">D0</text>
-  <text x="1334" y="538" font-size="17" text-anchor="end" fill="#8d98a3" font-weight="400">A0</text>
+<circle cx="1132" cy="400" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="400" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="406" font-size="16" text-anchor="start" fill="#fff" font-weight="700">D0</text>
+  <text x="1277" y="406" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">5V</text>
+<circle cx="1132" cy="436" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="436" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="442" font-size="16" text-anchor="start" fill="#fff" font-weight="700">D1</text>
+  <text x="1277" y="442" font-size="16" text-anchor="end" fill="#fff" font-weight="700">GND</text>
+<circle cx="1132" cy="472" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="472" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="478" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D2</text>
+  <text x="1277" y="478" font-size="16" text-anchor="end" fill="#fff" font-weight="700">3V3</text>
+<circle cx="1132" cy="508" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="508" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="514" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D3</text>
+  <text x="1277" y="514" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D10</text>
+<circle cx="1132" cy="544" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="544" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="550" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D4</text>
+  <text x="1277" y="550" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D9</text>
+<circle cx="1132" cy="580" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="580" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="586" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D5</text>
+  <text x="1277" y="586" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D8</text>
+<circle cx="1132" cy="616" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="616" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="622" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D6</text>
+  <text x="1277" y="622" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D7</text>
   <rect x="288" y="95" width="54" height="34" rx="7" fill="#1b1f24"/>
   <text x="315" y="119" font-size="20" text-anchor="middle" fill="#fff" font-weight="700">E+</text>
   <rect x="609" y="203" width="54" height="34" rx="7" fill="#1b1f24"/>

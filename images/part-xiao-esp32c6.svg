@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1020 310 380 380" width="300" height="300" font-family="'DejaVu Sans', Verdana, Arial, sans-serif" role="img" aria-label="Seeed Studio XIAO ESP32-C6">
+<rect x="1020" y="310" width="100%" height="100%" rx="14" fill="#fff"/>
+<rect x="1120" y="342" width="180" height="330" rx="22" fill="#23282e" stroke="#0d0f12" stroke-width="3"/>
+<rect x="1172" y="326" width="76" height="66" rx="8" fill="#c3cbd3" stroke="#66717d" stroke-width="2"/>
+  <text x="1210" y="366" font-size="17" text-anchor="middle" fill="#23282e" font-weight="400">USB-C</text>
+<rect x="1183" y="420" width="50" height="150" rx="4" fill="#e3e7eb" stroke="#8a949e" stroke-width="2"/>
+<text transform="translate(1214 495) rotate(-90)" font-size="17" text-anchor="middle" fill="#23282e">ESP32-C6</text>
+<rect x="1190" y="640" width="70" height="20" rx="3" fill="#cfc7a4" stroke="#8a949e" stroke-width="1.5"/>
+<circle cx="1132" cy="400" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="400" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="406" font-size="16" text-anchor="start" fill="#fff" font-weight="700">D0</text>
+  <text x="1277" y="406" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">5V</text>
+<circle cx="1132" cy="436" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="436" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="442" font-size="16" text-anchor="start" fill="#fff" font-weight="700">D1</text>
+  <text x="1277" y="442" font-size="16" text-anchor="end" fill="#fff" font-weight="700">GND</text>
+<circle cx="1132" cy="472" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="472" r="8" fill="#f4d35e" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="478" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D2</text>
+  <text x="1277" y="478" font-size="16" text-anchor="end" fill="#fff" font-weight="700">3V3</text>
+<circle cx="1132" cy="508" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="508" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="514" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D3</text>
+  <text x="1277" y="514" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D10</text>
+<circle cx="1132" cy="544" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="544" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="550" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D4</text>
+  <text x="1277" y="550" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D9</text>
+<circle cx="1132" cy="580" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="580" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="586" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D5</text>
+  <text x="1277" y="586" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D8</text>
+<circle cx="1132" cy="616" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+<circle cx="1288" cy="616" r="8" fill="#8d8a78" stroke="#0d0f12" stroke-width="1.5"/>
+  <text x="1144" y="622" font-size="16" text-anchor="start" fill="#8d98a3" font-weight="400">D6</text>
+  <text x="1277" y="622" font-size="16" text-anchor="end" fill="#8d98a3" font-weight="400">D7</text>
+</svg>

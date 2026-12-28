@@ -3,8 +3,10 @@
 esphome:
   name: smart_scale
 
-esp8266:
-  board: nodemcuv2
+esp32:
+  board: seeed_xiao_esp32c6
+  framework:
+    type: esp-idf
 
 # Your calibration, see "Initial Calibration" in the README
 substitutions:
@@ -43,5 +45,19 @@ ota:
 
 status_led:
   pin:
-    number: GPIO2
+    number: GPIO15
     inverted: True
+    ignore_strapping_warning: True
+
+# XIAO ESP32-C6 only: a low level on GPIO3 turns on the antenna switch, a low level on GPIO14 selects the onboard antenna
+switch:
+  - platform: gpio
+    id: antenna_switch_disable
+    pin: GPIO3
+    internal: True
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: external_antenna
+    pin: GPIO14
+    internal: True
+    restore_mode: ALWAYS_OFF

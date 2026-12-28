@@ -15,12 +15,17 @@
 * [x] Automatically accounts for sensor shifts due to temperature changes
 * [x] Instant tare with a click of a button
 
-## What you need
+## Bill of materials
 
-* Any standard scale of choice
-* An HX711 ADC converter
-* An ESP8266, ESP32 or similar board
-  * A power supply (preferably USB)
+| Part | Image | Details | Shop |
+|------|-------|---------|------|
+| Bathroom scale | <img src="images/scale-hardware.jpg" width="110" alt="Bathroom scale"> | Any digital scale with four load cells, one in each foot. Its own electronics are not used. | One you already have |
+| 4 × load cell, 50 kg | <img src="images/part-load-cell.svg" width="110" alt="Load cell"> | Usually already in the scale: only buy them to replace broken ones. Half-bridge type with 3 wires, 200 kg in total. | [BerryBase][shop-cell-berrybase], [SparkFun][shop-cell-sparkfun] |
+| HX711 module | <img src="images/part-hx711.svg" width="110" alt="HX711 module"> | 24-bit ADC for load cells. Green board with the pins `E+` `E-` `A-` `A+` `B-` `B+` and `GND` `DT` `SCK` `VCC`. | [BerryBase][shop-hx711-berrybase] |
+| Seeed Studio XIAO ESP32-C6 | <img src="images/part-xiao-esp32c6.svg" width="110" alt="XIAO ESP32-C6"> | 2.4 GHz Wi-Fi 6, USB-C, onboard antenna, 21 × 17.8 mm. Other ESP32 and ESP8266 boards work as well, see [Wiring](#wiring). | [Seeed Studio][shop-xiao-seeed], [BerryBase][shop-xiao-berrybase] |
+| USB power supply and USB-C cable | <img src="images/part-usb-power-supply.svg" width="110" alt="USB power supply"> | 5 V, 1 A is enough. The cable stays connected, since the scale is always on. | Any |
+
+You also need thin wire, a soldering iron and solder.
 
 ## Flashing the firmware
 
@@ -43,7 +48,7 @@
 
 Connect the load cells to the HX711, and the HX711 to the ESP board as shown:
 
-![Wiring diagram: four 50 kg load cells, HX711 and NodeMCU v2](images/wiring-diagram.svg)
+![Wiring diagram: four 50 kg load cells, HX711 and XIAO ESP32-C6](images/wiring-diagram.svg)
 
 The white and black wires join the four load cells into a ring. The red wires go to the HX711:
 
@@ -56,18 +61,21 @@ The white and black wires join the four load cells into a ring. The red wires go
 
 `B+` and `B-` stay unconnected.
 
-| HX711 | NodeMCU v2     | Substitution |
-|-------|----------------|--------------|
-| `GND` | `GND`          |              |
-| `DT`  | `D0` (GPIO16)  | `dout_pin`   |
-| `SCK` | `D1` (GPIO5)   | `clk_pin`    |
-| `VCC` | `3V3`          |              |
+| HX711 | XIAO ESP32-C6 | Substitution |
+|-------|---------------|--------------|
+| `GND` | `GND`         |              |
+| `DT`  | `D0` (GPIO0)  | `dout_pin`   |
+| `SCK` | `D1` (GPIO1)  | `clk_pin`    |
+| `VCC` | `3V3`         |              |
 
 * Power the HX711 with 3.3 V, not 5 V: its `DT` output uses the same voltage as `VCC`, and the pins of the ESP are made
   for 3.3 V.
 * The wire colors and the order of the pins can differ between manufacturers. The red wire in the diagram is the center tap
   of the load cell: the resistance between the other two wires is about twice as high as from the center tap to either of
   them.
+* For another board, change `board`, the pin of `status_led` and, if needed, `dout_pin` and `clk_pin`. Remove the two
+  antenna switches, they are only for the XIAO ESP32-C6. A NodeMCU v2 (ESP8266) uses `esp8266:` with
+  `board: nodemcuv2` instead of `esp32:`, the `status_led` pin `GPIO2`, and the same pins `D0` and `D1` for the HX711.
 
 ## Connect to Home Assistant
 
@@ -184,3 +192,8 @@ toggle. This will immediately adjust the weight curve to make the current weight
 CC0 see [LICENSE](LICENSE)
 
 [esphome]: https://esphome.io/
+[shop-cell-berrybase]: https://www.berrybase.de/en/load-cell-load-sensor-50kg
+[shop-cell-sparkfun]: https://www.sparkfun.com/load-sensor-50kg-generic.html
+[shop-hx711-berrybase]: https://www.berrybase.de/en/hx711-24-bit-a-d-weight-sensor
+[shop-xiao-seeed]: https://www.seeedstudio.com/Seeed-Studio-XIAO-ESP32C6-p-5884.html
+[shop-xiao-berrybase]: https://www.berrybase.de/en/seeed-xiao-esp32-c6-wi-fi-6-ble-5.0-zigbee-thread-512kb-sram-4mb-flash-uart-spi-risc-v-019f466b67fa700690e84a8dff9cbf19
