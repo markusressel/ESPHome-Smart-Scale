@@ -35,12 +35,61 @@ globals:
   - id: auto_tare_enabled
     type: bool
     restore_value: yes
+    storage: flash
+    initial_value: 'true'
+
+  - id: tap_tare_enabled
+    type: bool
+    restore_value: yes
+    storage: flash
     initial_value: 'true'
 
   - id: auto_tare_difference
     type: float
     restore_value: yes
     initial_value: '0'
+
+  # Time of the last tare in seconds since 1970, 0: never. Flash, so that it is still known after a power loss
+  - id: last_tare_time
+    type: int64_t
+    restore_value: yes
+    storage: flash
+    initial_value: '0'
+
+  # auto_tare_difference at the time of the last tare
+  - id: last_tare_difference
+    type: float
+    initial_value: 'NAN'
+
+time:
+  - platform: homeassistant
+    id: smart_scale_time
+
+script:
+  ## Makes the current load the new 0 kg
+  - id: smart_scale_tare
+    then:
+      - lambda: |-
+          const float raw = id(smart_scale_hx711_value_raw).state;
+          if (std::isnan(raw)) {
+            ESP_LOGW("smart_scale", "Tare ignored: the HX711 has not delivered a value yet");
+            return;
+          }
+          id(auto_tare_difference) = id(initial_zero) - raw;
+          id(smart_scale_tare_done).execute();
+
+  ## Remembers when the last tare was done
+  - id: smart_scale_tare_done
+    then:
+      - lambda: |-
+          id(last_tare_difference) = id(auto_tare_difference);
+          const auto now = id(smart_scale_time).utcnow();
+          if (!now.is_valid()) {
+            ESP_LOGW("smart_scale", "Time of the tare is unknown: no time from Home Assistant yet");
+            return;
+          }
+          id(last_tare_time) = now.timestamp;
+          id(smart_scale_last_tare).update();
 
 button:
 
@@ -50,8 +99,7 @@ button:
     name: "Smart Scale Manual Tare Action"
     icon: mdi:scale-balance
     on_press:
-      - lambda: |-
-          id(auto_tare_difference) = id(initial_zero) - id(smart_scale_hx711_value_raw).state;
+      - script.execute: smart_scale_tare
       - sensor.template.publish:
           id: smart_scale_hx711_value_raw_diagnostic
           state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
@@ -127,12 +175,43 @@ text_sensor:
     entity_category: "diagnostic"
     update_interval: never
 
+  - platform: template
+    id: smart_scale_last_tare
+    name: "Smart Scale Last Tare"
+    device_class: timestamp
+    entity_category: "diagnostic"
+    update_interval: never
+    lambda: |-
+      if (id(last_tare_time) == 0) {
+        return {};
+      }
+      return ESPTime::from_epoch_utc(id(last_tare_time)).strftime("%Y-%m-%dT%H:%M:%S+00:00");
+
 switch:
+  ## Switch to enable/disable the tare by tapping on the scale
+  - platform: template
+    id: smart_scale_tap_tare_enabled
+    name: "Smart Scale Tap Tare Enabled"
+    icon: mdi:gesture-tap
+    entity_category: "config"
+    # the global keeps the state, any other mode would run one of the actions at every start
+    restore_mode: DISABLED
+    lambda: |-
+      return id(tap_tare_enabled);
+    turn_on_action:
+      - lambda: |-
+          id(tap_tare_enabled) = true;
+    turn_off_action:
+      - lambda: |-
+          id(tap_tare_enabled) = false;
+
   ## Switch to enable/disable the auto tare feature
   - platform: template
     id: smart_scale_continuous_tare_enabled
     name: "Smart Scale Continuous Tare Enabled"
     entity_category: "config"
+    # the global keeps the state, any other mode would run one of the actions at every start
+    restore_mode: DISABLED
     lambda: |-
       return id(auto_tare_enabled);
     turn_on_action:
@@ -181,6 +260,86 @@ sensor:
           send_every: 1
           send_first_at: 1
           quantile: .9
+    # Tap tare: a short load on a calm scale, followed by a calm scale again. Uses the values before the filters, since
+    # those hide a short load.
+    on_raw_value:
+      then:
+        - lambda: |-
+            constexpr float CALM_KG = 0.3;           // a calm scale changes less than this
+            constexpr float RELEASED_KG = 1.0;       // the tap is over when the load is this close to the one before it
+            constexpr float MIN_TAP_KG = 3.0;
+            constexpr float MAX_LOAD_KG = 10.0;      // with more than this, somebody is standing on the scale
+            constexpr uint32_t MAX_TAP_MS = 1500;    // anything longer is a measurement
+            constexpr uint32_t MAX_SETTLE_MS = 6000;
+            constexpr int CALM_SAMPLES = 12;         // 2.4 seconds, longer than the window of the quantile filter
+
+            enum Phase { WAITING, TAPPED, SETTLING };
+            static Phase phase = WAITING;
+            static uint32_t phase_start = 0;
+            static float before = 0;     // load before the tap
+            static float peak = 0;
+            static float reference = 0;
+            static int calm_samples = 0;
+
+            const float raw_range = id(raw_value_known_weight) - id(initial_zero);
+            if (!id(tap_tare_enabled) || id(calibration_step) != 0 || raw_range == 0) {
+              phase = WAITING;
+              calm_samples = 0;
+              return;
+            }
+            const float load = (x + id(auto_tare_difference) - id(initial_zero)) / raw_range * id(known_weight);
+            const uint32_t now = millis();
+
+            auto start_tap = [&]() {
+              phase = TAPPED;
+              phase_start = now;
+              peak = load;
+            };
+            auto update_calm = [&]() {
+              if (calm_samples == 0 || fabsf(load - reference) > CALM_KG) {
+                reference = load;
+                calm_samples = 0;
+              }
+              calm_samples++;
+            };
+
+            switch (phase) {
+              case WAITING:
+                if (calm_samples >= CALM_SAMPLES && reference < MAX_LOAD_KG && load - reference > CALM_KG) {
+                  before = reference;
+                  start_tap();
+                } else {
+                  update_calm();
+                }
+                break;
+              case TAPPED:
+                peak = std::max(peak, load);
+                if (now - phase_start > MAX_TAP_MS) {
+                  phase = WAITING;
+                  calm_samples = 0;
+                } else if (load - before < RELEASED_KG) {
+                  phase = peak - before >= MIN_TAP_KG ? SETTLING : WAITING;
+                  phase_start = now;
+                  calm_samples = 0;
+                }
+                break;
+              case SETTLING:
+                if (load - before > RELEASED_KG) {
+                  start_tap();
+                  break;
+                }
+                update_calm();
+                if (calm_samples >= CALM_SAMPLES) {
+                  ESP_LOGI("smart_scale", "Tap detected (%.1f kg), tare", peak - before);
+                  phase = WAITING;
+                  calm_samples = 0;
+                  id(smart_scale_tare).execute();
+                } else if (now - phase_start > MAX_SETTLE_MS) {
+                  phase = WAITING;
+                  calm_samples = 0;
+                }
+                break;
+            }
     on_value:
       then:
         # Calibration: waits for a stable value of the empty scale, then for one with the known weight
@@ -204,6 +363,7 @@ sensor:
               last_step = 0;
               if (!status->has_state()) {
                 status->publish_state("Ready");
+                id(smart_scale_last_tare).update();
                 id(smart_scale_calibration_weight).update();
                 id(smart_scale_calibration_raw_empty).update();
                 id(smart_scale_calibration_raw_weight).update();
@@ -262,6 +422,7 @@ sensor:
             id(smart_scale_calibration_raw_weight).update();
             step = 0;
             status->publish_state("Done");
+            id(smart_scale_tare_done).execute();
         - sensor.template.publish:
             id: smart_scale_hx711_value
             state: !lambda 'return id(smart_scale_hx711_value_raw).state;'
@@ -297,6 +458,15 @@ sensor:
                     # DEcrease Auto-Tare offset to slowly align real zero value with expected zero value
                     - lambda: |-
                         id(auto_tare_difference) -= 10;
+        # The Auto Tare works in tiny steps all the time, so it only counts as a tare after a shift of 0.1 kg
+        - lambda: |-
+            if (std::isnan(id(last_tare_difference))) {
+              id(last_tare_difference) = id(auto_tare_difference);
+            }
+            const float raw_per_kg = (id(raw_value_known_weight) - id(initial_zero)) / id(known_weight);
+            if (fabsf(id(auto_tare_difference) - id(last_tare_difference)) >= fabsf(raw_per_kg) * 0.1f) {
+              id(smart_scale_tare_done).execute();
+            }
 
   - platform: template
     id: smart_scale_hx711_value_raw_diagnostic
